@@ -194,6 +194,6 @@ public class EditModel : PageModel
             }
         }
 
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Users/Index");
     }
 }

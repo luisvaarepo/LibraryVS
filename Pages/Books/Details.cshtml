@@ -1,0 +1,193 @@
+@page "{id:int}"
+@model LibraryValsoft.Pages.Books.DetailsModel
+@{
+    ViewData["Title"] = "Book Details";
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-info">@Model.StatusMessage</div>
+}
+
+@if (Model.Book is null)
+{
+    <div class="alert alert-warning">Book not found.</div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-3 gap-3">
+        <div>
+            <h1 class="h3 mb-1">@Model.Book.Title</h1>
+            <div class="text-muted">@Model.Book.Author</div>
+        </div>
+        @if (!Model.IsLibrarian)
+        {
+            <form method="post" asp-page-handler="Checkout" class="ms-3">
+                <input type="hidden" name="id" value="@Model.Book.Id" />
+                <button type="submit" class="btn btn-primary" @(Model.Book.Copies.Any(c => c.IsAvailable) ? null : "disabled")>Check out available copy</button>
+            </form>
+        }
+        else
+        {
+            <div class="d-flex gap-2">
+                <form method="post" asp-page-handler="AddCopy">
+                    <input type="hidden" name="id" value="@Model.Book.Id" />
+                    <button type="submit" class="btn btn-outline-primary">Add copy</button>
+                </form>
+                <a class="btn btn-outline-secondary" asp-page="/Books/Edit" asp-route-id="@Model.Book.Id">Edit book</a>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">@Model.Book.Isbn</dd>
+                        <dt class="col-sm-3">Category</dt><dd class="col-sm-9">@Model.Book.Category</dd>
+                        <dt class="col-sm-3">Publisher</dt><dd class="col-sm-9">@Model.Book.Publisher</dd>
+                        <dt class="col-sm-3">Year</dt><dd class="col-sm-9">@Model.Book.PublicationYear</dd>
+                        <dt class="col-sm-3">Language</dt><dd class="col-sm-9">@Model.Book.Language</dd>
+                        <dt class="col-sm-3">Shelf</dt><dd class="col-sm-9">@Model.Book.ShelfLocation</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header">Synopsis</div>
+                <div class="card-body">
+                    <p class="mb-0">@Model.Book.Synopsis</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Description</div>
+                <div class="card-body">
+                    <p class="mb-0">@Model.Book.Description</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card mb-3">
+                <div class="card-header">Copies</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Copy #</th>
+                                <th>Status</th>
+                                @if (Model.IsLibrarian)
+                                {
+                                    <th>Borrower</th>
+                                    <th></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var copy in Model.Book.Copies)
+                            {
+                                <tr>
+                                    <td>@copy.CopySerial</td>
+                                    <td>
+                                        @if (copy.IsDeleted)
+                                        {
+                                            <span class="badge text-bg-secondary">Deleted</span>
+                                        }
+                                        else if (copy.IsAvailable)
+                                        {
+                                            <span class="badge text-bg-success">Available</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-warning">Checked out</span>
+                                        }
+                                    </td>
+                                    @if (Model.IsLibrarian)
+                                    {
+                                        <td>@copy.CurrentBorrower</td>
+                                        <td class="text-end">
+                                            @if (copy.ActiveLoanId.HasValue)
+                                            {
+                                                <form method="post" asp-page-handler="Return" class="d-inline">
+                                                    <input type="hidden" name="id" value="@Model.Book.Id" />
+                                                    <input type="hidden" name="loanId" value="@copy.ActiveLoanId.Value" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success">Return</button>
+                                                </form>
+                                            }
+                                            <form method="post" asp-page-handler="ToggleCopyDelete" class="d-inline ms-1">
+                                                <input type="hidden" name="id" value="@Model.Book.Id" />
+                                                <input type="hidden" name="copyId" value="@copy.Id" />
+                                                <button type="submit" class="btn btn-sm @(copy.IsDeleted ? "btn-outline-primary" : "btn-outline-danger")">@(copy.IsDeleted ? "Restore" : "Delete")</button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (Model.IsLibrarian)
+            {
+                <div class="card mb-3">
+                    <div class="card-header">Current loans</div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Copy</th>
+                                    <th>Patron</th>
+                                    <th>Checked out</th>
+                                    <th>Due</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var loan in Model.Book.CurrentLoans)
+                                {
+                                    <tr>
+                                        <td>@loan.CopySerial</td>
+                                        <td>@loan.PatronName</td>
+                                        <td>@loan.CheckedOutAtUtc.ToLocalTime()</td>
+                                        <td>@loan.DueAtUtc?.ToLocalTime()</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Recent circulation history</div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Copy</th>
+                                    <th>Patron</th>
+                                    <th>Processed by</th>
+                                    <th>Checked out</th>
+                                    <th>Returned</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var loan in Model.Book.RecentLoans)
+                                {
+                                    <tr>
+                                        <td>@loan.CopySerial</td>
+                                        <td>@loan.PatronName</td>
+                                        <td>@loan.ProcessedBy</td>
+                                        <td>@loan.CheckedOutAtUtc.ToLocalTime()</td>
+                                        <td>@loan.ReturnedAtUtc?.ToLocalTime()</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

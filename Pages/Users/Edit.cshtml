@@ -34,7 +34,7 @@
     }
 
     <button type="submit" class="btn btn-primary">Save</button>
-    <a asp-page="/Index" class="btn btn-secondary">Cancel</a>
+    <a asp-page="/Users/Index" class="btn btn-secondary">Cancel</a>
     @if (User.IsInRole("Librarian") && Model.TargetUserId != null)
     {
         <a asp-page="/Users/Delete" asp-route-id="@Model.TargetUserId" class="btn btn-danger ms-2">Delete User</a>

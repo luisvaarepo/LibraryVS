@@ -33,8 +33,8 @@
             <td>@u.Email</td>
             <td>@u.Role</td>
             <td>
-                <a asp-page="/Users/Edit" asp-route-id="@u.Id" class="btn btn-sm btn-primary">Edit</a>
-                <a asp-page="/Users/Delete" asp-route-id="@u.Id" class="btn btn-sm btn-danger ms-2">Delete</a>
+                <a asp-page="./Edit" asp-route-id="@u.Id" class="btn btn-sm btn-primary">Edit</a>
+                <a asp-page="./Delete" asp-route-id="@u.Id" class="btn btn-sm btn-danger ms-2">Delete</a>
             </td>
         </tr>
     }

@@ -55,6 +55,13 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    db.Database.Migrate();
+    await BookSeedData.SeedAsync(db);
+}
+
 // Seed roles and admin user
 var seedAdminEnabled = app.Configuration.GetValue<bool>("SeedAdmin:Enabled", false)
                        || (Environment.GetEnvironmentVariable("SEED_ADMIN") ?? string.Empty).ToLower() == "true";

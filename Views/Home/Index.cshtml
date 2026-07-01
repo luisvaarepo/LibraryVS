@@ -1,8 +1,201 @@
-﻿@{
+﻿@model LibraryValsoft.Models.HomeIndexViewModel
+@{
     ViewData["Title"] = "Home Page";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (!Model.IsAuthenticated)
+{
+    <div class="p-5 mb-4 bg-light rounded-3">
+        <div class="container-fluid py-4">
+            <h1 class="display-5 fw-bold">LibraryValsoft</h1>
+            <p class="col-md-8 fs-5">Browse the catalog, borrow available copies, and manage circulation with librarian-grade controls.</p>
+            <a class="btn btn-primary btn-lg" asp-page="/Account/Login" asp-area="Identity">Sign in</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Search the catalog</h2>
+                    <p>Find books by title, author, ISBN, category, or publisher.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Track every copy</h2>
+                    <p>Each physical copy has its own serial number for precise circulation history.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Role-based access</h2>
+                    <p>Librarians manage inventory and patrons manage their own loans securely.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else if (Model.IsLibrarian)
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Librarian dashboard</h1>
+            <p class="text-muted mb-0">Signed in as @Model.UserDisplayName</p>
+        </div>
+        <div class="d-grid gap-2 d-md-flex">
+            <a class="btn btn-primary" asp-page="/Books/Edit">Add book</a>
+            <a class="btn btn-outline-secondary" asp-page="/Books/Manage">Manage books</a>
+            <a class="btn btn-outline-secondary" asp-page="/Books/Index">Search catalog</a>
+            <a class="btn btn-outline-secondary" asp-page="/Users/Index">Users</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card text-bg-primary">
+                <div class="card-body">
+                    <div class="small text-uppercase">Books</div>
+                    <div class="display-6">@Model.TotalBooks</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-bg-success">
+                <div class="card-body">
+                    <div class="small text-uppercase">Copies</div>
+                    <div class="display-6">@Model.TotalCopies</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-bg-warning">
+                <div class="card-body">
+                    <div class="small text-uppercase">Active loans</div>
+                    <div class="display-6">@Model.ActiveLoans</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Low-stock catalog</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead><tr><th>Title</th><th>Available</th><th>Total</th></tr></thead>
+                        <tbody>
+                        @foreach (var book in Model.Books)
+                        {
+                            <tr>
+                                <td><a asp-page="/Books/Details" asp-route-id="@book.Id">@book.Title</a><div class="small text-muted">@book.Author</div></td>
+                                <td>@book.AvailableCopies</td>
+                                <td>@book.TotalCopies</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Recent active loans</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead><tr><th>Book</th><th>Copy</th><th>Patron</th><th>Due</th></tr></thead>
+                        <tbody>
+                        @foreach (var loan in Model.Loans)
+                        {
+                            <tr>
+                                <td><a asp-page="/Books/Details" asp-route-id="@loan.BookId">@loan.BookTitle</a></td>
+                                <td>#@loan.CopyLabel</td>
+                                <td>@loan.PatronName</td>
+                                <td class="@(loan.IsOverdue ? "text-danger fw-bold" : string.Empty)">@loan.DueAtUtc?.ToLocalTime()</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-1">Patron dashboard</h1>
+            <p class="text-muted mb-0">Signed in as @Model.UserDisplayName</p>
+        </div>
+        <div class="d-grid gap-2 d-md-flex">
+            <a class="btn btn-primary" asp-page="/Books/Index">Search books</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card text-bg-primary">
+                <div class="card-body">
+                    <div class="small text-uppercase">Your active loans</div>
+                    <div class="display-6">@Model.ActiveLoans</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Search available books</h2>
+                    <p class="mb-0">Find books with copies available for checkout. You will only see circulation details for your own loans.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">Your current books</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead><tr><th>Book</th><th>Copy</th><th>Due</th></tr></thead>
+                        <tbody>
+                        @foreach (var loan in Model.Loans)
+                        {
+                            <tr>
+                                <td><a asp-page="/Books/Details" asp-route-id="@loan.BookId">@loan.BookTitle</a></td>
+                                <td>#@loan.CopyLabel</td>
+                                <td class="@(loan.IsOverdue ? "text-danger fw-bold" : string.Empty)">@loan.DueAtUtc?.ToLocalTime()</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">Available books</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead><tr><th>Title</th><th>Available</th></tr></thead>
+                        <tbody>
+                        @foreach (var book in Model.Books)
+                        {
+                            <tr>
+                                <td><a asp-page="/Books/Details" asp-route-id="@book.Id">@book.Title</a><div class="small text-muted">@book.Author</div></td>
+                                <td>@book.AvailableCopies</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
