@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using LibraryValsoft.Data;
+using LibraryValsoft.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,12 +14,12 @@ namespace LibraryValsoft.Pages.Books;
 public class IndexModel : PageModel
 {
     private readonly ApplicationDbContext _dbContext;
-    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IBookRagSearchService _bookRagSearchService;
 
-    public IndexModel(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager)
+    public IndexModel(ApplicationDbContext dbContext, IBookRagSearchService bookRagSearchService)
     {
         _dbContext = dbContext;
-        _userManager = userManager;
+        _bookRagSearchService = bookRagSearchService;
     }
 
     public string? Query { get; set; }
@@ -30,6 +30,10 @@ public class IndexModel : PageModel
 
     public bool IsLibrarian { get; set; }
 
+    public bool UsedSemanticSearch { get; set; }
+
+    public string? SemanticSearchWarning { get; set; }
+
     public List<BookSearchRow> Results { get; set; } = new();
 
     public class BookSearchRow
@@ -39,6 +43,16 @@ public class IndexModel : PageModel
         public string Title { get; set; } = string.Empty;
         public string Author { get; set; } = string.Empty;
         public string? Category { get; set; }
+        public string? Synopsis { get; set; }
+        public string? Description { get; set; }
+        public string? Publisher { get; set; }
+        public int? PublicationYear { get; set; }
+        public string? Language { get; set; }
+        public string? ShelfLocation { get; set; }
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAtUtc { get; set; }
+        public DateTime CreatedAtUtc { get; set; }
+        public DateTime UpdatedAtUtc { get; set; }
         public int TotalCopies { get; set; }
         public int AvailableCopies { get; set; }
         public int CheckedOutCopies { get; set; }
@@ -51,32 +65,23 @@ public class IndexModel : PageModel
         CategoryFilter = category;
         IsLibrarian = User.IsInRole("Librarian");
 
-        var books = IsLibrarian ? _dbContext.Books.IgnoreQueryFilters().AsNoTracking() : _dbContext.Books.AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(Query))
-        {
-            var search = Query.Trim().ToLower();
-            books = books.Where(b =>
-                b.Title.ToLower().Contains(search) ||
-                b.Author.ToLower().Contains(search) ||
-                b.Isbn.ToLower().Contains(search) ||
-                (b.Category != null && b.Category.ToLower().Contains(search)) ||
-                (b.Publisher != null && b.Publisher.ToLower().Contains(search)));
-        }
+        var booksQuery = IsLibrarian
+            ? _dbContext.Books.IgnoreQueryFilters().AsNoTracking()
+            : _dbContext.Books.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(AuthorFilter))
         {
             var authorSearch = AuthorFilter.Trim().ToLower();
-            books = books.Where(b => b.Author.ToLower() == authorSearch);
+            booksQuery = booksQuery.Where(b => b.Author.ToLower() == authorSearch);
         }
 
         if (!string.IsNullOrWhiteSpace(CategoryFilter))
         {
             var categorySearch = CategoryFilter.Trim().ToLower();
-            books = books.Where(b => b.Category != null && b.Category.ToLower() == categorySearch);
+            booksQuery = booksQuery.Where(b => b.Category != null && b.Category.ToLower() == categorySearch);
         }
 
-        Results = await books
+        var candidates = await booksQuery
             .Select(b => new BookSearchRow
             {
                 Id = b.Id,
@@ -84,13 +89,91 @@ public class IndexModel : PageModel
                 Title = b.Title,
                 Author = b.Author,
                 Category = b.Category,
+                Synopsis = b.Synopsis,
+                Description = b.Description,
+                Publisher = b.Publisher,
+                PublicationYear = b.PublicationYear,
+                Language = b.Language,
+                ShelfLocation = b.ShelfLocation,
+                IsDeleted = b.IsDeleted,
+                DeletedAtUtc = b.DeletedAtUtc,
+                CreatedAtUtc = b.CreatedAtUtc,
+                UpdatedAtUtc = b.UpdatedAtUtc,
                 TotalCopies = b.Copies.Count(),
                 AvailableCopies = b.Copies.Count(c => !c.Loans.Any(l => l.ReturnedAtUtc == null)),
                 CheckedOutCopies = b.Copies.Count(c => c.Loans.Any(l => l.ReturnedAtUtc == null))
             })
             .Where(b => IsLibrarian || b.AvailableCopies > 0)
+            .ToListAsync();
+
+        if (string.IsNullOrWhiteSpace(Query))
+        {
+            Results = candidates
+                .OrderBy(b => b.Title)
+                .ThenBy(b => b.Author)
+                .ToList();
+            return;
+        }
+
+        var search = Query.Trim().ToLower();
+        var textMatchedRows = candidates
+            .Where(b =>
+                b.Title.ToLower().Contains(search) ||
+                b.Author.ToLower().Contains(search) ||
+                b.Isbn.ToLower().Contains(search) ||
+                (b.Category != null && b.Category.ToLower().Contains(search)) ||
+                (b.Publisher != null && b.Publisher.ToLower().Contains(search)))
             .OrderBy(b => b.Title)
             .ThenBy(b => b.Author)
-            .ToListAsync();
+            .ToList();
+
+        var semanticResult = await _bookRagSearchService.RankBooksAsync(
+            Query,
+            candidates.Select(c => new BookRagDocument
+            {
+                Id = c.Id,
+                Isbn = c.Isbn,
+                Title = c.Title,
+                Author = c.Author,
+                Synopsis = c.Synopsis,
+                Description = c.Description,
+                Category = c.Category,
+                Publisher = c.Publisher,
+                PublicationYear = c.PublicationYear,
+                Language = c.Language,
+                ShelfLocation = c.ShelfLocation,
+                IsDeleted = c.IsDeleted,
+                DeletedAtUtc = c.DeletedAtUtc,
+                CreatedAtUtc = c.CreatedAtUtc,
+                UpdatedAtUtc = c.UpdatedAtUtc
+            }).ToList(),
+            HttpContext.RequestAborted);
+
+        UsedSemanticSearch = semanticResult.Succeeded;
+        SemanticSearchWarning = semanticResult.Warning;
+
+        var byId = candidates.ToDictionary(b => b.Id);
+        var selectedIds = new List<int>();
+        var seenIds = new HashSet<int>();
+
+        foreach (var id in textMatchedRows.Select(x => x.Id))
+        {
+            if (seenIds.Add(id))
+            {
+                selectedIds.Add(id);
+            }
+        }
+
+        foreach (var id in semanticResult.RankedBookIds)
+        {
+            if (byId.ContainsKey(id) && seenIds.Add(id))
+            {
+                selectedIds.Add(id);
+            }
+        }
+
+        Results = selectedIds
+            .Select(id => byId[id])
+            .ToList();
     }
 }

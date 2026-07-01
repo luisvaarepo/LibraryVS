@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using LibraryValsoft.Data;
+using LibraryValsoft.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -23,6 +24,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.Configure<OpenRouterOptions>(builder.Configuration.GetSection("OpenRouter"));
+builder.Services.AddHttpClient<IBookRagSearchService, OpenRouterRagSearchService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -135,6 +138,8 @@ if (seedAdminEnabled)
         var adminEmail = app.Configuration.GetValue<string>("SeedAdmin:AdminEmail") ?? "admin@library.local";
         var adminUserName = app.Configuration.GetValue<string>("SeedAdmin:AdminUserName") ?? "admin";
         var adminPassword = app.Configuration.GetValue<string>("SeedAdmin:AdminPassword") ?? "Pass123";
+        var patronEmail = app.Configuration.GetValue<string>("SeedAdmin:PatronEmail") ?? "user@library.local";
+        var patronPassword = app.Configuration.GetValue<string>("SeedAdmin:PatronPassword") ?? "Pass123";
 
         var admin = userManager.FindByEmailAsync(adminEmail).GetAwaiter().GetResult();
         if (admin == null)
@@ -186,6 +191,63 @@ if (seedAdminEnabled)
                 else
                 {
                     Console.WriteLine($"[Seed] Admin password reset for: {adminEmail}");
+                }
+            }
+        }
+
+        var patron = userManager.FindByEmailAsync(patronEmail).GetAwaiter().GetResult();
+        if (patron == null)
+        {
+            var patronUser = new ApplicationUser { UserName = patronEmail, Email = patronEmail, EmailConfirmed = true };
+            var createResult = userManager.CreateAsync(patronUser, patronPassword).GetAwaiter().GetResult();
+            if (createResult.Succeeded)
+            {
+                userManager.AddToRoleAsync(patronUser, "Patron").GetAwaiter().GetResult();
+                Console.WriteLine($"[Seed] Patron user created: {patronEmail}");
+            }
+            else
+            {
+                var createErrors = string.Join(';', createResult.Errors.Select(e => e.Description));
+                logger.LogWarning("Failed to create seeded patron user: {Errors}", createErrors);
+                Console.WriteLine($"[Seed] Failed to create patron user: {createErrors}");
+            }
+        }
+        else
+        {
+            if (!string.Equals(patron.UserName, patronEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                patron.UserName = patronEmail;
+                var updateResult = userManager.UpdateAsync(patron).GetAwaiter().GetResult();
+                if (!updateResult.Succeeded)
+                {
+                    logger.LogWarning("Failed to update seeded patron username: {Errors}", string.Join(';', updateResult.Errors.Select(e => e.Description)));
+                }
+            }
+
+            var inPatronRole = userManager.IsInRoleAsync(patron, "Patron").GetAwaiter().GetResult();
+            if (!inPatronRole)
+            {
+                userManager.AddToRoleAsync(patron, "Patron").GetAwaiter().GetResult();
+            }
+
+            var passwordCheck = userManager.CheckPasswordAsync(patron, patronPassword).GetAwaiter().GetResult();
+            if (!passwordCheck)
+            {
+                var removePasswordResult = userManager.RemovePasswordAsync(patron).GetAwaiter().GetResult();
+                if (!removePasswordResult.Succeeded)
+                {
+                    logger.LogWarning("Failed to remove existing patron password: {Errors}", string.Join(';', removePasswordResult.Errors.Select(e => e.Description)));
+                }
+
+                var addPasswordResult = userManager.AddPasswordAsync(patron, patronPassword).GetAwaiter().GetResult();
+                if (!addPasswordResult.Succeeded)
+                {
+                    logger.LogWarning("Failed to set seeded patron password: {Errors}", string.Join(';', addPasswordResult.Errors.Select(e => e.Description)));
+                    Console.WriteLine($"[Seed] Failed to set patron password: {string.Join(';', addPasswordResult.Errors.Select(e => e.Description))}");
+                }
+                else
+                {
+                    Console.WriteLine($"[Seed] Patron password reset for: {patronEmail}");
                 }
             }
         }
