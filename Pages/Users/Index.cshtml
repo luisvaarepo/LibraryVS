@@ -1,0 +1,59 @@
+@page
+@model LibraryValsoft.Pages.Users.IndexModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1>Users</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="search" value="@Model.SearchTerm" class="form-control" placeholder="Search username or email" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+<div class="mb-2">Page @Model.PageNumber of @Model.TotalPages (Total: @Model.TotalCount)</div>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>UserName</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var u in Model.Users)
+    {
+        <tr>
+            <td>@u.UserName</td>
+            <td>@u.Email</td>
+            <td>@u.Role</td>
+            <td>
+                <a asp-page="/Users/Edit" asp-route-id="@u.Id" class="btn btn-sm btn-primary">Edit</a>
+                <a asp-page="/Users/Delete" asp-route-id="@u.Id" class="btn btn-sm btn-danger ms-2">Delete</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<nav>
+    <ul class="pagination">
+        <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+            <a class="page-link" href="?pageNumber=@(Model.PageNumber-1)&search=@Model.SearchTerm">Previous</a>
+        </li>
+        @for (int i = 1; i <= Math.Max(1, Model.TotalPages); i++)
+        {
+            <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                <a class="page-link" href="?pageNumber=@i&search=@Model.SearchTerm">@i</a>
+            </li>
+        }
+        <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+            <a class="page-link" href="?pageNumber=@(Model.PageNumber+1)&search=@Model.SearchTerm">Next</a>
+        </li>
+    </ul>
+</nav>

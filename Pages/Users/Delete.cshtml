@@ -1,0 +1,24 @@
+@page
+@model LibraryValsoft.Pages.Users.DeleteModel
+@{
+    ViewData["Title"] = "Delete User";
+}
+
+<h1>Delete User</h1>
+
+<div class="alert alert-warning">
+    <strong>Warning:</strong> This will soft-delete the user. The user record will remain in the database but will be excluded from normal lists and cannot sign in.
+</div>
+
+<dl class="row">
+    <dt class="col-sm-2">UserName</dt>
+    <dd class="col-sm-10">@Model.TargetUser?.UserName</dd>
+    <dt class="col-sm-2">Email</dt>
+    <dd class="col-sm-10">@Model.TargetUser?.Email</dd>
+</dl>
+
+<form method="post">
+    <input type="hidden" asp-for="Id" value="@Model.TargetUser?.Id" />
+    <button type="submit" class="btn btn-danger">Confirm Delete</button>
+    <a asp-page="/Users/Index" class="btn btn-secondary">Cancel</a>
+</form>

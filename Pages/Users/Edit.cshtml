@@ -1,0 +1,44 @@
+@page
+@model LibraryValsoft.Pages.Users.EditModel
+@{
+    ViewData["Title"] = "Edit User";
+}
+
+<h1>Edit User</h1>
+
+<form method="post">
+    <div class="form-group">
+        <label asp-for="Input.Email"></label>
+        <input asp-for="Input.Email" class="form-control" />
+        <span asp-validation-for="Input.Email" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Input.UserName"></label>
+        <input asp-for="Input.UserName" class="form-control" />
+        <span asp-validation-for="Input.UserName" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Input.PhoneNumber"></label>
+        <input asp-for="Input.PhoneNumber" class="form-control" />
+        <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+    </div>
+
+    @if (User.IsInRole("Librarian"))
+    {
+        <div class="form-group">
+            <label asp-for="Input.Role">Role</label>
+            <select asp-for="Input.Role" class="form-control" asp-items="@(new Microsoft.AspNetCore.Mvc.Rendering.SelectList(Model.AllRoles))">
+                <option value="">-- Select role --</option>
+            </select>
+        </div>
+    }
+
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-page="/Index" class="btn btn-secondary">Cancel</a>
+    @if (User.IsInRole("Librarian") && Model.TargetUserId != null)
+    {
+        <a asp-page="/Users/Delete" asp-route-id="@Model.TargetUserId" class="btn btn-danger ms-2">Delete User</a>
+    }
+</form>
+
+<partial name="_ValidationScriptsPartial" />
