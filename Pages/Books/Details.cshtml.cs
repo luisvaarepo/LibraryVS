@@ -13,12 +13,21 @@ using Microsoft.Extensions.Configuration;
 namespace LibraryValsoft.Pages.Books;
 
 [Authorize]
+/// <summary>
+/// Shows a book's details and supports checkout, return, and copy management actions.
+/// </summary>
 public class DetailsModel : PageModel
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly int _checkoutDays;
 
+    /// <summary>
+    /// Creates the book details page model.
+    /// </summary>
+    /// <param name="dbContext">Database access used to read and update books, copies, and loans.</param>
+    /// <param name="userManager">Identity manager used to identify the signed-in user.</param>
+    /// <param name="configuration">Application settings used to read checkout duration.</param>
     public DetailsModel(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, IConfiguration configuration)
     {
         _dbContext = dbContext;
@@ -33,6 +42,9 @@ public class DetailsModel : PageModel
     [TempData]
     public string? StatusMessage { get; set; }
 
+    /// <summary>
+    /// View model representing the selected book and its circulation context.
+    /// </summary>
     public class BookDetailsViewModel
     {
         public int Id { get; set; }
@@ -51,6 +63,9 @@ public class DetailsModel : PageModel
         public List<LoanViewModel> RecentLoans { get; set; } = new();
     }
 
+    /// <summary>
+    /// View model for one physical copy shown on the details page.
+    /// </summary>
     public class CopyViewModel
     {
         public int Id { get; set; }
@@ -64,6 +79,9 @@ public class DetailsModel : PageModel
         public DateTime? DueAtUtc { get; set; }
     }
 
+    /// <summary>
+    /// View model for loan rows displayed on the details page.
+    /// </summary>
     public class LoanViewModel
     {
         public int Id { get; set; }
@@ -76,6 +94,11 @@ public class DetailsModel : PageModel
         public DateTime? ReturnedAtUtc { get; set; }
     }
 
+    /// <summary>
+    /// Loads the book details page for the given book identifier.
+    /// </summary>
+    /// <param name="id">Identifier of the book to display.</param>
+    /// <returns>The page result or not-found response when the book does not exist.</returns>
     public async Task<IActionResult> OnGetAsync(int id)
     {
         IsLibrarian = User.IsInRole("Librarian");
@@ -165,6 +188,12 @@ public class DetailsModel : PageModel
         return Page();
     }
 
+    /// <summary>
+    /// Checks out an available copy of the selected book for the current patron.
+    /// </summary>
+    /// <param name="id">Identifier of the book being borrowed.</param>
+    /// <param name="copyId">Optional specific copy identifier; when omitted, first available copy is used.</param>
+    /// <returns>A redirect back to details, or a challenge/forbid/not-found result.</returns>
     public async Task<IActionResult> OnPostCheckoutAsync(int id, int? copyId)
     {
         if (User.IsInRole("Librarian"))
@@ -224,6 +253,12 @@ public class DetailsModel : PageModel
         return RedirectToPage(new { id });
     }
 
+    /// <summary>
+    /// Marks an active loan as returned.
+    /// </summary>
+    /// <param name="id">Identifier of the book tied to the loan.</param>
+    /// <param name="loanId">Identifier of the active loan to close.</param>
+    /// <returns>A redirect back to details, or a challenge/forbid/not-found result.</returns>
     public async Task<IActionResult> OnPostReturnAsync(int id, int loanId)
     {
         var userId = _userManager.GetUserId(User);
@@ -252,6 +287,11 @@ public class DetailsModel : PageModel
         return RedirectToPage(new { id });
     }
 
+    /// <summary>
+    /// Adds a new physical copy for the selected book.
+    /// </summary>
+    /// <param name="id">Identifier of the book receiving the new copy.</param>
+    /// <returns>A redirect back to details, or a forbid/not-found result.</returns>
     public async Task<IActionResult> OnPostAddCopyAsync(int id)
     {
         if (!User.IsInRole("Librarian"))
@@ -276,6 +316,12 @@ public class DetailsModel : PageModel
         return RedirectToPage(new { id });
     }
 
+    /// <summary>
+    /// Soft-deletes or restores a copy, depending on its current state.
+    /// </summary>
+    /// <param name="id">Identifier of the parent book.</param>
+    /// <param name="copyId">Identifier of the copy to update.</param>
+    /// <returns>A redirect back to details, or a forbid/not-found result.</returns>
     public async Task<IActionResult> OnPostToggleCopyDeleteAsync(int id, int copyId)
     {
         if (!User.IsInRole("Librarian"))

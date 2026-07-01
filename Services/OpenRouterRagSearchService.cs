@@ -13,13 +13,30 @@ using Microsoft.Extensions.Options;
 
 namespace LibraryValsoft.Services;
 
+/// <summary>
+/// Configuration values needed to call OpenRouter APIs.
+/// </summary>
 public sealed class OpenRouterOptions
 {
+    /// <summary>
+    /// API key used to authenticate requests to OpenRouter.
+    /// </summary>
     public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional chat model setting (not used by current embedding workflow).
+    /// </summary>
     public string ChatModel { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Embedding model name used to generate semantic vectors.
+    /// </summary>
     public string EmbeddingModel { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// Lightweight book document sent for semantic ranking.
+/// </summary>
 public sealed class BookRagDocument
 {
     public int Id { get; set; }
@@ -39,18 +56,45 @@ public sealed class BookRagDocument
     public DateTime UpdatedAtUtc { get; set; }
 }
 
+/// <summary>
+/// Result object returned by semantic ranking, including warnings when fallback is used.
+/// </summary>
 public sealed class RagSearchResult
 {
+    /// <summary>
+    /// Indicates whether semantic ranking completed successfully.
+    /// </summary>
     public bool Succeeded { get; init; }
+
+    /// <summary>
+    /// Optional user-facing warning explaining why semantic ranking was unavailable.
+    /// </summary>
     public string? Warning { get; init; }
+
+    /// <summary>
+    /// Ordered list of ranked book IDs from best semantic match to lowest.
+    /// </summary>
     public List<int> RankedBookIds { get; init; } = new();
 }
 
+/// <summary>
+/// Contract for services that rank books semantically from a natural-language query.
+/// </summary>
 public interface IBookRagSearchService
 {
+    /// <summary>
+    /// Ranks candidate books by semantic similarity to the user's query.
+    /// </summary>
+    /// <param name="query">Natural-language search text entered by the user.</param>
+    /// <param name="books">Candidate book documents eligible for ranking.</param>
+    /// <param name="cancellationToken">Cancellation token propagated from the web request.</param>
+    /// <returns>A ranking result with ordered IDs and optional warnings.</returns>
     Task<RagSearchResult> RankBooksAsync(string query, IReadOnlyList<BookRagDocument> books, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Calls OpenRouter embeddings API and uses cosine similarity to rank books semantically.
+/// </summary>
 public sealed class OpenRouterRagSearchService : IBookRagSearchService
 {
     private const string OpenRouterEmbeddingsEndpoint = "https://openrouter.ai/api/v1/embeddings";
@@ -59,6 +103,12 @@ public sealed class OpenRouterRagSearchService : IBookRagSearchService
     private readonly OpenRouterOptions _options;
     private readonly ILogger<OpenRouterRagSearchService> _logger;
 
+    /// <summary>
+    /// Creates the semantic search service.
+    /// </summary>
+    /// <param name="httpClient">HTTP client used to call OpenRouter API endpoints.</param>
+    /// <param name="options">Application settings for OpenRouter authentication and model names.</param>
+    /// <param name="logger">Logger used for operational diagnostics and warnings.</param>
     public OpenRouterRagSearchService(
         HttpClient httpClient,
         IOptions<OpenRouterOptions> options,
@@ -69,6 +119,7 @@ public sealed class OpenRouterRagSearchService : IBookRagSearchService
         _logger = logger;
     }
 
+    /// <inheritdoc />
     public async Task<RagSearchResult> RankBooksAsync(string query, IReadOnlyList<BookRagDocument> books, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query) || books.Count == 0)
@@ -140,6 +191,12 @@ public sealed class OpenRouterRagSearchService : IBookRagSearchService
         }
     }
 
+    /// <summary>
+    /// Sends text inputs to OpenRouter and returns ordered embedding vectors.
+    /// </summary>
+    /// <param name="inputs">Input texts where index 0 is the query and remaining items are book documents.</param>
+    /// <param name="cancellationToken">Cancellation token propagated from the web request.</param>
+    /// <returns>An embedding response containing vectors or a warning when unavailable.</returns>
     private async Task<EmbeddingResponse> GetEmbeddingsAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
     {
         var payload = new
@@ -204,13 +261,32 @@ public sealed class OpenRouterRagSearchService : IBookRagSearchService
         };
     }
 
+    /// <summary>
+    /// Internal container for raw embedding call results.
+    /// </summary>
     private sealed class EmbeddingResponse
     {
+        /// <summary>
+        /// Indicates whether embeddings were produced successfully.
+        /// </summary>
         public bool Succeeded { get; init; }
+
+        /// <summary>
+        /// Optional warning message suitable for UI display.
+        /// </summary>
         public string? Warning { get; init; }
+
+        /// <summary>
+        /// Ordered embedding vectors matching input order.
+        /// </summary>
         public List<float[]> Vectors { get; init; } = new();
     }
 
+    /// <summary>
+    /// Converts a book into plain text fields so embedding models can understand it.
+    /// </summary>
+    /// <param name="book">Book document to convert into a semantic input string.</param>
+    /// <returns>A normalized text block containing searchable book metadata.</returns>
     private static string BuildBookContent(BookRagDocument book)
     {
         return string.Join('\n',
@@ -231,6 +307,12 @@ public sealed class OpenRouterRagSearchService : IBookRagSearchService
             $"Updated At Utc: {book.UpdatedAtUtc.ToString("O", CultureInfo.InvariantCulture)}");
     }
 
+    /// <summary>
+    /// Calculates cosine similarity between two vectors to measure semantic closeness.
+    /// </summary>
+    /// <param name="left">First vector.</param>
+    /// <param name="right">Second vector.</param>
+    /// <returns>Similarity score in the range -1..1, or -1 when vectors are invalid.</returns>
     private static double CosineSimilarity(float[] left, float[] right)
     {
         if (left.Length == 0 || right.Length == 0 || left.Length != right.Length)

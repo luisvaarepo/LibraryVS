@@ -11,11 +11,19 @@ using Microsoft.EntityFrameworkCore;
 namespace LibraryValsoft.Pages.Users;
 
 [Authorize(Roles = "Librarian")]
+/// <summary>
+/// Lists soft-deleted users and supports restoring accounts.
+/// </summary>
 public class DeletedModel : PageModel
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
 
+    /// <summary>
+    /// Creates the deleted-users page model.
+    /// </summary>
+    /// <param name="dbContext">Database context used to query and restore soft-deleted users.</param>
+    /// <param name="userManager">Identity manager used to identify the acting librarian.</param>
     public DeletedModel(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager)
     {
         _dbContext = dbContext;
@@ -24,11 +32,19 @@ public class DeletedModel : PageModel
 
     public List<ApplicationUser> Users { get; set; } = new();
 
+    /// <summary>
+    /// Loads all users currently marked as soft-deleted.
+    /// </summary>
     public async Task OnGetAsync()
     {
         Users = await _dbContext.Users.IgnoreQueryFilters().Where(u => u.IsDeleted).OrderByDescending(u => u.DeletedAt).ToListAsync();
     }
 
+    /// <summary>
+    /// Restores a previously soft-deleted user and records an audit entry.
+    /// </summary>
+    /// <param name="id">Identifier of the user account to restore.</param>
+    /// <returns>A redirect back to the same page or not-found response.</returns>
     public async Task<IActionResult> OnPostRestoreAsync(string id)
     {
         if (string.IsNullOrEmpty(id)) return NotFound();

@@ -9,10 +9,18 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace LibraryValsoft.Pages.Users;
 
 [Authorize(Roles = "Librarian")]
+/// <summary>
+/// Handles librarian-driven soft deletion of user accounts.
+/// </summary>
 public class DeleteModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ApplicationDbContext _dbContext;
+    /// <summary>
+    /// Creates the user delete page model.
+    /// </summary>
+    /// <param name="userManager">Identity manager used to identify the acting librarian.</param>
+    /// <param name="dbContext">Database context used to load and update users and audits.</param>
     public DeleteModel(UserManager<ApplicationUser> userManager, ApplicationDbContext dbContext)
     {
         _userManager = userManager;
@@ -24,6 +32,11 @@ public class DeleteModel : PageModel
 
     public ApplicationUser? TargetUser { get; set; }
 
+    /// <summary>
+    /// Loads a confirmation page for the target user before deletion.
+    /// </summary>
+    /// <param name="id">Identifier of the user to preview for deletion.</param>
+    /// <returns>The confirmation page or not-found response.</returns>
     public async Task<IActionResult> OnGetAsync(string id)
     {
         if (string.IsNullOrEmpty(id)) return NotFound();
@@ -34,6 +47,11 @@ public class DeleteModel : PageModel
         return Page();
     }
 
+    /// <summary>
+    /// Soft-deletes the selected user and records an audit entry.
+    /// </summary>
+    /// <param name="id">Identifier of the user to soft-delete.</param>
+    /// <returns>A redirect to the users list or not-found response.</returns>
     public async Task<IActionResult> OnPostAsync(string id)
     {
         if (string.IsNullOrEmpty(id)) return NotFound();

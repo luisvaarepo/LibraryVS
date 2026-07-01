@@ -2,8 +2,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibraryValsoft.Data;
 
+/// <summary>
+/// Seeds the catalog with starter books and randomized copy counts when the database is empty.
+/// </summary>
 public static class BookSeedData
 {
+    /// <summary>
+    /// Adds initial catalog records the first time the app runs.
+    /// </summary>
+    /// <param name="dbContext">Database context used to check existing data and save seeded records.</param>
     public static async Task SeedAsync(ApplicationDbContext dbContext)
     {
         if (await dbContext.Books.AnyAsync())

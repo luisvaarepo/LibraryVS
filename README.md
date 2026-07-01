@@ -1,4 +1,4 @@
-# LibraryVS
+# LibraryVS (temporary access: https://libraryvs.runasp.net/)
 
 ## Project purpose
 LibraryVS is an experimental library management web app built with ASP.NET Core and Razor Pages + MVC. It is designed to manage a small library catalog, track physical copies, and support circulation flows (checkout/return) with role-based access.

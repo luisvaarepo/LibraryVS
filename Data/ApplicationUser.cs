@@ -1,12 +1,20 @@
 using System;
 using Microsoft.AspNetCore.Identity;
+
 namespace LibraryValsoft.Data;
-// Add profile data for application users by adding properties to the ApplicationUser class
+
+/// <summary>
+/// Represents an application user account, extending ASP.NET Core Identity with soft-delete metadata.
+/// </summary>
 public class ApplicationUser : IdentityUser
 {
-    // Soft delete flag - when true the user is considered deleted and should be excluded from queries
+    /// <summary>
+    /// Indicates whether this user is soft-deleted and hidden from normal queries.
+    /// </summary>
     public bool IsDeleted { get; set; }
 
-    // When the user was soft-deleted
+    /// <summary>
+    /// UTC time when the user was soft-deleted, if applicable.
+    /// </summary>
     public DateTime? DeletedAt { get; set; }
 }

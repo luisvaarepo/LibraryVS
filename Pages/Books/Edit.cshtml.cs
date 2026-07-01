@@ -10,10 +10,17 @@ using Microsoft.EntityFrameworkCore;
 namespace LibraryValsoft.Pages.Books;
 
 [Authorize(Roles = "Librarian")]
+/// <summary>
+/// Creates or updates catalog book metadata.
+/// </summary>
 public class EditModel : PageModel
 {
     private readonly ApplicationDbContext _dbContext;
 
+    /// <summary>
+    /// Creates the edit page model.
+    /// </summary>
+    /// <param name="dbContext">Database context used to load and save book data.</param>
     public EditModel(ApplicationDbContext dbContext)
     {
         _dbContext = dbContext;
@@ -24,6 +31,9 @@ public class EditModel : PageModel
 
     public int? BookId { get; set; }
 
+    /// <summary>
+    /// Input payload for create/edit book form fields.
+    /// </summary>
     public class InputModel
     {
         [Required]
@@ -60,6 +70,11 @@ public class EditModel : PageModel
         public string? ShelfLocation { get; set; }
     }
 
+    /// <summary>
+    /// Loads the edit form for an existing book or empty form for a new book.
+    /// </summary>
+    /// <param name="id">Optional book identifier; null means create mode.</param>
+    /// <returns>The edit page or not-found response.</returns>
     public async Task<IActionResult> OnGetAsync(int? id)
     {
         BookId = id;
@@ -91,6 +106,11 @@ public class EditModel : PageModel
         return Page();
     }
 
+    /// <summary>
+    /// Validates and saves book changes for create or edit operations.
+    /// </summary>
+    /// <param name="id">Optional existing book identifier; null creates a new record.</param>
+    /// <returns>A redirect to details on success, or redisplays the page on validation failures.</returns>
     public async Task<IActionResult> OnPostAsync(int? id)
     {
         BookId = id;

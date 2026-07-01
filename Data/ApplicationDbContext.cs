@@ -3,17 +3,43 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibraryValsoft.Data
 {
+    /// <summary>
+    /// Central Entity Framework database context that maps library data and Identity data to SQLite tables.
+    /// </summary>
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
+        /// <summary>
+        /// Creates a new database context instance.
+        /// </summary>
+        /// <param name="options">Configured EF Core options such as provider and connection string.</param>
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
 
+        /// <summary>
+        /// Audit records for sensitive librarian actions.
+        /// </summary>
         public DbSet<AdminAudit> AdminAudits { get; set; } = default!;
+
+        /// <summary>
+        /// Catalog of book titles.
+        /// </summary>
         public DbSet<Book> Books { get; set; } = default!;
+
+        /// <summary>
+        /// Physical copies for each book title.
+        /// </summary>
         public DbSet<BookCopy> BookCopies { get; set; } = default!;
+
+        /// <summary>
+        /// Checkout and return transactions.
+        /// </summary>
         public DbSet<BookLoan> BookLoans { get; set; } = default!;
 
+        /// <summary>
+        /// Configures relationships, filters, and indexes used by the application.
+        /// </summary>
+        /// <param name="builder">EF model builder used to define entity mappings.</param>
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

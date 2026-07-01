@@ -11,10 +11,17 @@ using Microsoft.EntityFrameworkCore;
 namespace LibraryValsoft.Pages.Books;
 
 [Authorize(Roles = "Librarian")]
+/// <summary>
+/// Lets librarians review catalog inventory and soft-delete or restore books.
+/// </summary>
 public class ManageModel : PageModel
 {
     private readonly ApplicationDbContext _dbContext;
 
+    /// <summary>
+    /// Creates the books management page model.
+    /// </summary>
+    /// <param name="dbContext">Database context used to query and update books.</param>
     public ManageModel(ApplicationDbContext dbContext)
     {
         _dbContext = dbContext;
@@ -24,6 +31,9 @@ public class ManageModel : PageModel
 
     public List<BookRow> Books { get; set; } = new();
 
+    /// <summary>
+    /// Lightweight book row used in the management table.
+    /// </summary>
     public class BookRow
     {
         public int Id { get; set; }
@@ -37,6 +47,10 @@ public class ManageModel : PageModel
         public bool IsDeleted { get; set; }
     }
 
+    /// <summary>
+    /// Loads the management list with optional text search.
+    /// </summary>
+    /// <param name="q">Optional search term for title, author, ISBN, or category.</param>
     public async Task OnGetAsync(string? q)
     {
         SearchTerm = q;
@@ -66,6 +80,11 @@ public class ManageModel : PageModel
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Soft-deletes or restores a book and its copies, depending on current state.
+    /// </summary>
+    /// <param name="id">Identifier of the book to update.</param>
+    /// <returns>A redirect back to the management list or a page/not-found result.</returns>
     public async Task<IActionResult> OnPostToggleDeleteAsync(int id)
     {
         var book = await _dbContext.Books.IgnoreQueryFilters().Include(b => b.Copies).ThenInclude(c => c.Loans).SingleOrDefaultAsync(b => b.Id == id);

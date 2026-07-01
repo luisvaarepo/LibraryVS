@@ -11,10 +11,17 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace LibraryValsoft.Pages.Users;
 
 [Authorize(Roles = "Librarian")]
+/// <summary>
+/// Lists user accounts with search and pagination for librarians.
+/// </summary>
 public class IndexModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
 
+    /// <summary>
+    /// Creates the users index page model.
+    /// </summary>
+    /// <param name="userManager">Identity manager used to query users and roles.</param>
     public IndexModel(UserManager<ApplicationUser> userManager)
     {
         _userManager = userManager;
@@ -27,6 +34,9 @@ public class IndexModel : PageModel
     public int TotalCount { get; set; }
     public string? SearchTerm { get; set; }
 
+    /// <summary>
+    /// Lightweight user row shown in the users list.
+    /// </summary>
     public class UserView
     {
         public string Id { get; set; } = default!;
@@ -35,6 +45,12 @@ public class IndexModel : PageModel
         public string? Role { get; set; }
     }
 
+    /// <summary>
+    /// Loads users based on paging and optional search criteria.
+    /// </summary>
+    /// <param name="pageNumber">Optional page number; defaults to 1.</param>
+    /// <param name="pageSize">Optional page size; defaults to 10.</param>
+    /// <param name="search">Optional search text for username or email.</param>
     public async Task OnGetAsync(int? pageNumber, int? pageSize, string? search)
     {
         PageNumber = pageNumber.GetValueOrDefault(1);

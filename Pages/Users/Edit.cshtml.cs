@@ -11,12 +11,21 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace LibraryValsoft.Pages.Users;
 
 [Authorize]
+/// <summary>
+/// Allows users to edit their own profile and librarians to edit users and roles.
+/// </summary>
 public class EditModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly ApplicationDbContext _dbContext;
 
+    /// <summary>
+    /// Creates the user edit page model.
+    /// </summary>
+    /// <param name="userManager">Identity manager used for user lookups and updates.</param>
+    /// <param name="roleManager">Role manager used to list available roles.</param>
+    /// <param name="dbContext">Database context used for audit logging.</param>
     public EditModel(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, ApplicationDbContext dbContext)
     {
         _userManager = userManager;
@@ -31,6 +40,9 @@ public class EditModel : PageModel
 
     public string? TargetUserId { get; set; }
 
+    /// <summary>
+    /// Form fields used to update a user profile and role.
+    /// </summary>
     public class InputModel
     {
         [Required]
@@ -45,6 +57,11 @@ public class EditModel : PageModel
         public string? Role { get; set; }
     }
 
+    /// <summary>
+    /// Loads user data into the edit form.
+    /// </summary>
+    /// <param name="id">Optional target user identifier; defaults to current user.</param>
+    /// <returns>The edit page or access-denied/not-found response.</returns>
     public async Task<IActionResult> OnGetAsync(string? id)
     {
         var currentUserId = _userManager.GetUserId(User);
@@ -82,6 +99,11 @@ public class EditModel : PageModel
         return Page();
     }
 
+    /// <summary>
+    /// Applies submitted profile changes and role changes (librarian only), then audits changes.
+    /// </summary>
+    /// <param name="id">Optional target user identifier; defaults to current user.</param>
+    /// <returns>A redirect to users index on success or page/access-denied/not-found response.</returns>
     public async Task<IActionResult> OnPostAsync(string? id)
     {
         var currentUserId = _userManager.GetUserId(User);

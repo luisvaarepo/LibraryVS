@@ -11,11 +11,19 @@ using Microsoft.EntityFrameworkCore;
 namespace LibraryValsoft.Pages.Books;
 
 [Authorize]
+/// <summary>
+/// Provides searchable catalog results with optional semantic (RAG) ranking.
+/// </summary>
 public class IndexModel : PageModel
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly IBookRagSearchService _bookRagSearchService;
 
+    /// <summary>
+    /// Creates the books index page model.
+    /// </summary>
+    /// <param name="dbContext">Database context used to query catalog data.</param>
+    /// <param name="bookRagSearchService">Semantic ranking service used when a query is provided.</param>
     public IndexModel(ApplicationDbContext dbContext, IBookRagSearchService bookRagSearchService)
     {
         _dbContext = dbContext;
@@ -36,6 +44,9 @@ public class IndexModel : PageModel
 
     public List<BookSearchRow> Results { get; set; } = new();
 
+    /// <summary>
+    /// One row of search-ready book data shown in catalog results.
+    /// </summary>
     public class BookSearchRow
     {
         public int Id { get; set; }
@@ -58,6 +69,12 @@ public class IndexModel : PageModel
         public int CheckedOutCopies { get; set; }
     }
 
+    /// <summary>
+    /// Loads catalog results using text filters and optional semantic ranking.
+    /// </summary>
+    /// <param name="q">Free-text search query entered by the user.</param>
+    /// <param name="author">Optional exact-match author filter.</param>
+    /// <param name="category">Optional exact-match category filter.</param>
     public async Task OnGetAsync(string? q, string? author, string? category)
     {
         Query = q;

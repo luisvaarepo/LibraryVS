@@ -7,17 +7,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibraryValsoft.Controllers
 {
+    /// <summary>
+    /// Serves the home dashboard and static pages with role-aware summaries.
+    /// </summary>
     public class HomeController : Controller
     {
         private readonly ApplicationDbContext _dbContext;
         private readonly UserManager<ApplicationUser> _userManager;
 
+        /// <summary>
+        /// Creates the home controller with required services.
+        /// </summary>
+        /// <param name="dbContext">Database context used to query dashboard data.</param>
+        /// <param name="userManager">Identity manager used to read signed-in user information.</param>
         public HomeController(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager)
         {
             _dbContext = dbContext;
             _userManager = userManager;
         }
 
+        /// <summary>
+        /// Builds and returns the home dashboard tailored to the visitor's role.
+        /// </summary>
+        /// <returns>A home view containing guest, patron, or librarian dashboard data.</returns>
         public async Task<IActionResult> Index()
         {
             var model = new HomeIndexViewModel
@@ -113,11 +125,19 @@ namespace LibraryValsoft.Controllers
             return View(model);
         }
 
+        /// <summary>
+        /// Returns the static privacy information page.
+        /// </summary>
+        /// <returns>The privacy view.</returns>
         public IActionResult Privacy()
         {
             return View();
         }
 
+        /// <summary>
+        /// Returns a friendly error page with request tracking information.
+        /// </summary>
+        /// <returns>The error view model containing the current request identifier.</returns>
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
