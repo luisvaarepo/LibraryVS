@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="LibraryValsoft.csproj" />
+  <Project Path="LibraryValsoft.Tests/LibraryValsoft.Tests.csproj">
+    <Build Solution="Debug|*" Project="false" />
+  </Project>
 </Solution>
