@@ -24,6 +24,10 @@ public class IndexModel : PageModel
 
     public string? Query { get; set; }
 
+    public string? AuthorFilter { get; set; }
+
+    public string? CategoryFilter { get; set; }
+
     public bool IsLibrarian { get; set; }
 
     public List<BookSearchRow> Results { get; set; } = new();
@@ -40,22 +44,36 @@ public class IndexModel : PageModel
         public int CheckedOutCopies { get; set; }
     }
 
-    public async Task OnGetAsync(string? q)
+    public async Task OnGetAsync(string? q, string? author, string? category)
     {
         Query = q;
+        AuthorFilter = author;
+        CategoryFilter = category;
         IsLibrarian = User.IsInRole("Librarian");
 
         var books = IsLibrarian ? _dbContext.Books.IgnoreQueryFilters().AsNoTracking() : _dbContext.Books.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(Query))
         {
-            var search = Query.Trim();
+            var search = Query.Trim().ToLower();
             books = books.Where(b =>
-                b.Title.Contains(search) ||
-                b.Author.Contains(search) ||
-                b.Isbn.Contains(search) ||
-                (b.Category != null && b.Category.Contains(search)) ||
-                (b.Publisher != null && b.Publisher.Contains(search)));
+                b.Title.ToLower().Contains(search) ||
+                b.Author.ToLower().Contains(search) ||
+                b.Isbn.ToLower().Contains(search) ||
+                (b.Category != null && b.Category.ToLower().Contains(search)) ||
+                (b.Publisher != null && b.Publisher.ToLower().Contains(search)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(AuthorFilter))
+        {
+            var authorSearch = AuthorFilter.Trim().ToLower();
+            books = books.Where(b => b.Author.ToLower() == authorSearch);
+        }
+
+        if (!string.IsNullOrWhiteSpace(CategoryFilter))
+        {
+            var categorySearch = CategoryFilter.Trim().ToLower();
+            books = books.Where(b => b.Category != null && b.Category.ToLower() == categorySearch);
         }
 
         Results = await books

@@ -8,21 +8,22 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace LibraryValsoft.Pages.Books;
 
 [Authorize]
 public class DetailsModel : PageModel
 {
-    private const int CheckoutDays = 21;
-
     private readonly ApplicationDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly int _checkoutDays;
 
-    public DetailsModel(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager)
+    public DetailsModel(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, IConfiguration configuration)
     {
         _dbContext = dbContext;
         _userManager = userManager;
+        _checkoutDays = Math.Max(1, configuration.GetValue<int?>("LibrarySettings:CheckoutDays") ?? 21);
     }
 
     public bool IsLibrarian { get; set; }
@@ -213,7 +214,7 @@ public class DetailsModel : PageModel
             PatronId = userId,
             CheckedOutByUserId = userId,
             CheckedOutAtUtc = DateTime.UtcNow,
-            DueAtUtc = DateTime.UtcNow.AddDays(CheckoutDays)
+            DueAtUtc = DateTime.UtcNow.AddDays(_checkoutDays)
         };
 
         _dbContext.BookLoans.Add(loan);

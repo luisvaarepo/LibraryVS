@@ -43,10 +43,23 @@ else
                 @foreach (var book in Model.Results)
                 {
                     <tr>
-                        <td>@book.Title</td>
-                        <td>@book.Author</td>
+                        <td>
+                            <a asp-page="/Books/Details" asp-route-id="@book.Id">@book.Title</a>
+                        </td>
+                        <td>
+                            <a asp-page="/Books/Index" asp-route-author="@book.Author" asp-route-category="">@book.Author</a>
+                        </td>
                         <td>@book.Isbn</td>
-                        <td>@book.Category</td>
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(book.Category))
+                            {
+                                <span>-</span>
+                            }
+                            else
+                            {
+                                <a asp-page="/Books/Index" asp-route-category="@book.Category" asp-route-author="">@book.Category</a>
+                            }
+                        </td>
                         <td>@book.AvailableCopies</td>
                         <td>@book.TotalCopies</td>
                         <td class="text-end">
